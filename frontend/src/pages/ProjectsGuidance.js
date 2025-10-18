@@ -1,60 +1,60 @@
-import React, { useState } from "react";
-import { getAIRecommendation } from "../ai";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
 
-const ProjectGuidance = () => {
-  const [projects, setProjects] = useState(null);
-  const [loading, setLoading] = useState(false);
+const ProjectsGuidance = () => {
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const fetchProjects = async () => {
-    setLoading(true);
-    const prompt = "Suggest 5 project ideas for a Fullstack AI developer.";
-    const result = await getAIRecommendation(prompt);
-    setProjects(result);
-    setLoading(false);
-  };
+  useEffect(() => {
+    const fetchProjects = async () => {
+      const userId = localStorage.getItem("userId");
+
+      if (!userId) {
+        setError("Please log in and set your career goal first.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const res = await axios.get(`http://localhost:5000/api/data/dashboard/${userId}`);
+        const userInput = res.data.userInput;
+
+        if (!userInput || !userInput.careerGoals) {
+          setError("Please set your career goal first.");
+          setLoading(false);
+          return;
+        }
+
+        const aiRes = await axios.post("http://localhost:5000/api/chat/ai", {
+          message: `Suggest top 5 projects for someone with career goal: ${userInput.careerGoals}`
+        });
+
+        setProjects(aiRes.data.resources || []);
+      } catch (err) {
+        console.error("Failed to fetch project guidance:", err);
+        setError("Failed to fetch project guidance.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProjects();
+  }, []);
+
+  if (loading) return <p className="text-center text-gray-500">Loading projects...</p>;
+  if (error) return <p className="text-center text-red-500">{error}</p>;
 
   return (
-    <div className="p-6">
+    <div className="p-6 max-w-3xl mx-auto">
       <h2 className="text-2xl font-bold mb-4 text-center">Project Guidance</h2>
-
-      <button
-        onClick={fetchProjects}
-        className="mb-4 px-6 py-2 bg-green-400 text-white rounded-lg shadow-md hover:bg-green-500"
-      >
-        Get AI Recommendation
-      </button>
-
-      {loading ? (
-        <p className="text-center text-gray-500">Loading recommendations...</p>
-      ) : (
-        projects && (
-          <div className="text-center text-gray-700 whitespace-pre-line">
-            <h3 className="font-semibold mb-2">Advice:</h3>
-            <p>{projects.advice}</p>
-
-            {projects.resources && projects.resources.length > 0 && (
-              <>
-                <h4 className="font-semibold mt-4">Resources:</h4>
-                <ul className="list-disc list-inside text-blue-600">
-                  {projects.resources.map((link, index) => (
-                    <li key={index}>
-                      <a
-                        href={link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {link}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-        )
-      )}
+      <ul className="list-disc pl-6 space-y-2 text-blue-700">
+        {projects.map((project, index) => (
+          <li key={index}>{project}</li>
+        ))}
+      </ul>
     </div>
   );
 };
 
-export default ProjectGuidance;
+export default ProjectsGuidance;

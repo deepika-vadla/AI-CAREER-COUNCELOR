@@ -1,32 +1,62 @@
-import React, { useState } from "react";
-import { getAIRecommendation } from "../ai";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
 
 const ApplyGuidance = () => {
-  const [jobs, setJobs] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [applications, setApplications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const fetchJobs = async () => {
-    setLoading(true);
-    const prompt = "Suggest 5 job application tips for a Fullstack AI developer.";
-    const result = await getAIRecommendation(prompt);
-    setJobs(result);
-    setLoading(false);
-  };
+  useEffect(() => {
+    const fetchApplications = async () => {
+      const userId = localStorage.getItem("userId");
+
+      if (!userId) {
+        setError("Please log in and set your career goal first.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        // Fetch user career goals
+        const res = await axios.get(`http://localhost:5000/api/data/dashboard/${userId}`);
+        const userInput = res.data.userInput;
+
+        if (!userInput || !userInput.careerGoals) {
+          setError("Please set your career goal first.");
+          setLoading(false);
+          return;
+        }
+
+        // Fetch AI guidance for applications
+        const aiRes = await axios.post("http://localhost:5000/api/chat/ai", {
+          message: `Provide job/application guidance for someone with career goal: ${userInput.careerGoals}`
+        });
+
+        setApplications(aiRes.data.resources || []);
+      } catch (err) {
+        console.error("Failed to fetch application guidance:", err);
+        setError("Failed to fetch application guidance.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchApplications();
+  }, []);
+
+  if (loading) return <p className="text-center text-gray-500">Loading guidance...</p>;
+  if (error) return <p className="text-center text-red-500">{error}</p>;
 
   return (
-    <div className="p-6">
-      <h2 className="text-2xl font-bold mb-4 text-center">Job Application Guidance</h2>
-      <button
-        onClick={fetchJobs}
-        className="mb-4 px-6 py-2 bg-pink-400 text-white rounded-lg shadow-md hover:bg-pink-500"
-      >
-        Get AI Recommendation
-      </button>
-      {loading ? (
-        <p className="text-center text-gray-500">Loading recommendations...</p>
-      ) : (
-        <p className="text-center text-gray-700 whitespace-pre-line">{jobs}</p>
-      )}
+    <div className="p-6 max-w-3xl mx-auto">
+      <h2 className="text-2xl font-bold mb-4 text-center">Job/Application Guidance</h2>
+      <ul className="space-y-4">
+        {applications.map((app, index) => (
+          <li key={index} className="p-4 bg-white rounded-lg shadow-md">
+            <p className="text-gray-700">{app}</p>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 };

@@ -12,29 +12,30 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Middleware
+// --- Middleware ---
 app.use(cors());
 app.use(express.json());
 
-// MongoDB connection
-mongoose.connect(process.env.MONGO_URI)
+// --- MongoDB Connection ---
+mongoose
+  .connect(process.env.MONGO_URI)
   .then(() => console.log("✅ MongoDB connected successfully"))
   .catch((err) => console.error("❌ MongoDB connection error:", err));
 
-// Check OpenAI API key
+// --- Check OpenAI API key ---
 if (!process.env.OPENAI_API_KEY) {
   console.error("❌ Missing OPENAI_API_KEY in .env file");
 } else {
   console.log("✅ OpenAI API key loaded");
 }
 
-// Routes
+// --- Routes ---
 app.use("/api/chat", backendAI);       // AI requests
 app.use("/api/auth", routesAuth);      // Login/Signup
 app.use("/api/data", routesUserData);  // User data
 
-// Root route
+// --- Root route ---
 app.get("/", (req, res) => res.send("Backend server is running."));
 
-// Start server
+// --- Start server ---
 app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
