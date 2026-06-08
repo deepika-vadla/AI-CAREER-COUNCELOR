@@ -16,12 +16,6 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
-// --- MongoDB Connection ---
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => console.log("✅ MongoDB connected successfully"))
-  .catch((err) => console.error("❌ MongoDB connection error:", err));
-
 // --- Check OpenAI API key ---
 if (!process.env.OPENAI_API_KEY) {
   console.error("❌ Missing OPENAI_API_KEY in .env file");
@@ -37,5 +31,15 @@ app.use("/api/data", routesUserData);  // User data
 // --- Root route ---
 app.get("/", (req, res) => res.send("Backend server is running."));
 
-// --- Start server ---
-app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
+// --- MongoDB Connection + Start Server ---
+mongoose.connect(process.env.MONGO_URI)
+  .then(() => {
+    console.log("✅ MongoDB connected successfully");
+
+    app.listen(PORT, () =>
+      console.log(`🚀 Server running on http://localhost:${PORT}`)
+    );
+  })
+  .catch((err) => {
+    console.error("❌ MongoDB connection error:", err);
+  });
